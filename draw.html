@@ -18,10 +18,10 @@ function heart(P) {   // the lit house: an ordinary one where the houses are clo
   const crowd = i => { const a = Math.floor(P.cx[i] / Q), b = Math.floor(P.cy[i] / Q); let k = 0; for (let x = a - 3; x <= a + 3; x++) { for (let y = b - 2; y <= b + 2; y++) { for (const j of G.get(key(x, y)) || []) { const d = Math.hypot((P.cx[j] - P.cx[i]) / 130, (P.cy[j] - P.cy[i]) / 75); if (d < 1) { k += 1 - d; } } } } return k; };
   let best = C[0], top = -1; for (const i of C) { const a = P.area[i], v = (crowd(i) + .2) * (a < 40 ? .7 : a > 900 ? .08 : a > 260 ? .75 : 1); if (v > top) { top = v; best = i; } } return best;
 }
-function nearer(P, i, z) {   // very small places: the camera comes near until the group of houses round the lit one (gaps under 20 m) fills a third of the width. The others are not touched
+function nearer(P, i, z) {   // very small places: the camera comes near until the group of houses round the lit one (gaps under 20 m, and only what is seen between the sign and the question) fills a third of the width. The others are not touched
   const seen = new Uint8Array(P.n), Q = [i], b = [P.x0[i], P.y0[i], P.x1[i], P.y1[i]]; seen[i] = 1;
-  while (Q.length) { const a = Q.pop(); for (let j = 0; j < P.n; j++) { if (!seen[j] && P.x0[j] < P.x1[a] + 20 && P.x1[j] > P.x0[a] - 20 && P.y0[j] < P.y1[a] + 20 && P.y1[j] > P.y0[a] - 20) { seen[j] = 1; Q.push(j); b[0] = Math.min(b[0], P.x0[j]); b[1] = Math.min(b[1], P.y0[j]); b[2] = Math.max(b[2], P.x1[j]); b[3] = Math.max(b[3], P.y1[j]); } } if ((b[2] - b[0]) * z >= W / 3) { return z; } }
-  return Math.max(z, Math.min(W * .37 / (b[2] - b[0]), 330 / (b[3] - b[1]), 260 / (P.x1[i] - P.x0[i]), 10));
+  while (Q.length) { const a = Q.pop(); for (let j = 0; j < P.n; j++) { if (!seen[j] && Math.abs(P.cy[j] - P.cy[i]) * z < 150 && Math.abs(P.cx[j] - P.cx[i]) * z < W / 2 && P.x0[j] < P.x1[a] + 20 && P.x1[j] > P.x0[a] - 20 && P.y0[j] < P.y1[a] + 20 && P.y1[j] > P.y0[a] - 20) { seen[j] = 1; Q.push(j); b[0] = Math.min(b[0], P.x0[j]); b[1] = Math.min(b[1], P.y0[j]); b[2] = Math.max(b[2], P.x1[j]); b[3] = Math.max(b[3], P.y1[j]); } } if ((b[2] - b[0]) * z >= W / 3) { return z; } }
+  return Math.max(z, Math.min(W * .37 / (b[2] - b[0]), 330 / (b[3] - b[1]), 260 / (P.x1[i] - P.x0[i]), 5.5));
 }
 async function make(id, name) {
   await Promise.all([400, 700].map(w => document.fonts.load(`${w} 40px Overpass`))); const P = await NightPlan.load(id), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), i = heart(P);
