@@ -1,0 +1,30 @@
+<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:Overpass;src:url(/enciende/overpass.woff2) format("woff2");font-weight:400 800}body{margin:0;background:#000;font-family:Overpass}</style><b>a</b>
+<script src="/enciende/night-plan.js"></script>
+<script>
+// One picture, 1200 x 630: the village at night, one window lit in the middle, its sign and the question. Everything that matters is inside the square of the middle, because WhatsApp cuts it so when the preview is small.
+const W = 1200, H = 630, F = 'Overpass, Arial, sans-serif', SAFE = 590; NightPlan.base = '/pueblos/pack/';
+function plate(g, name) {   // the sign at the entrance of the village
+  let size = 84, lines = [name]; const max = SAFE - 80, wide = s => { g.font = `700 ${size}px ${F}`; return g.measureText(s).width; };
+  if (wide(name) > max * 1.15 && /[ -]/.test(name)) { const cut = [...name.matchAll(/ |-(?=.)/g)].map(m => m.index + (m[0] === '-' ? 1 : 0)); let best = null; for (const i of cut) { const a = name.slice(0, i).trim(), b = name.slice(i).trim(), m = Math.max(wide(a), wide(b)); if (!best || m < best[0]) { best = [m, a, b]; } } lines = best.slice(1); }
+  while (Math.max(...lines.map(wide)) > max) { size -= 1; }
+  const w = Math.max(...lines.map(wide)) + 76, h = lines.length * size * 1.02 + 44, x = (W - w) / 2, y = 34;
+  g.save(); g.shadowColor = 'rgba(243,244,239,.35)'; g.shadowBlur = 60; g.fillStyle = '#f3f4ef'; g.beginPath(); g.roundRect(x, y, w, h, 14); g.fill(); g.restore();
+  g.lineWidth = 5; g.strokeStyle = '#101214'; g.beginPath(); g.roundRect(x + 8, y + 8, w - 16, h - 16, 9); g.stroke(); g.fillStyle = '#101214'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; lines.forEach((l, i) => g.fillText(l, W / 2, y + 22 + size * (.80 + 1.02 * i))); return y + h;
+}
+function heart(P) {   // the lit house: an ordinary one, in the middle of the houses, with neighbours
+  const C = []; for (let i = 0; i < P.n; i++) { if (P.can[i]) { C.push(i); } } if (!C.length) { return -1; }
+  const mid = a => { const b = Float32Array.from(a).sort(); return b[b.length >> 1]; }, ch = P.names.find(m => m.church), x = ch && P.n > 60 ? ch.x : mid(C.map(i => P.cx[i])), y = ch && P.n > 60 ? ch.y : mid(C.map(i => P.cy[i]));
+  const S = C.length > 4000 ? C.filter(i => Math.abs(P.cx[i] - x) < 400 && Math.abs(P.cy[i] - y) < 400) : C, near = i => { let k = 0; for (const j of S) { const d = Math.hypot(P.cx[j] - P.cx[i], P.cy[j] - P.cy[i]); if (d < 90) { k += 1 - d / 90; } } return k; };
+  let best = -1, top = -1e9; for (const i of S) { const d = Math.hypot(P.cx[i] - x, P.cy[i] - y); if (d > 260 && S.length > 40) { continue; } const a = P.area[i], v = Math.min(14, near(i)) - d / 22 - (a < 45 ? 6 : 0) - (a > 260 ? 5 : 0); if (v > top) { top = v; best = i; } } return best < 0 ? S[0] ?? C[0] : best;
+}
+async function make(id, name) {
+  await Promise.all([400, 700].map(w => document.fonts.load(`${w} 40px Overpass`))); const P = await NightPlan.load(id), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), i = heart(P);
+  const h = document.createElement('canvas').getContext('2d'), bottom = plate(h, name), Y = (bottom + H - 92) / 2 + 6, z = 3.1, lit = new Uint8Array(P.n); if (i >= 0) { lit[i] = 1; }
+  const at = i >= 0 ? { x: P.cx[i], y: P.cy[i] + P.H[i] * .26 + (Y - H / 2) / z, z } : P.fit(W, H, { t: bottom, b: 100, l: 40, r: 40 });
+  P.pow = new Float32Array(P.n); P.draw(c, { lit, mine: i >= 0 ? [i] : [], at, dpr: 2, labels: false });
+  for (const [y, k, t] of [[0, bottom + 90, 1], [H - 210, 210, 0]]) { const s = g.createLinearGradient(0, y, 0, y + k); s.addColorStop(t ? 0 : 1, 'rgba(6,7,8,.92)'); s.addColorStop(.5, 'rgba(6,7,8,.5)'); s.addColorStop(t ? 1 : 0, 'rgba(6,7,8,0)'); g.fillStyle = s; g.fillRect(0, y, W, k); }
+  plate(g, name); g.textAlign = 'center'; g.fillStyle = '#fff2d9'; g.font = `700 60px ${F}`; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = 'rgba(6,7,8,.8)'; g.strokeText('¿Enciendes la tuya?', W / 2, H - 42); g.fillText('¿Enciendes la tuya?', W / 2, H - 42);
+  g.textAlign = 'right'; g.font = `400 17px ${F}`; g.fillStyle = '#8b96a1'; g.fillText('© Catastro', W - 24, H - 20);
+  let q = .84, u; do { u = c.toDataURL('image/jpeg', q); q -= .08; } while (u.length * .75 > 97000 && q > .3); return { jpg: u.slice(23), n: P.n, house: i };
+}
+</script>
