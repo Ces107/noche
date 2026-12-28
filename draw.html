@@ -16,7 +16,7 @@ function heart(P) {   // the lit house: an ordinary one where the houses are clo
   const C = []; for (let i = 0; i < P.n; i++) { if (P.can[i]) { C.push(i); } } if (!C.length) { return -1; }
   const G = new Map(), Q = 40, key = (a, b) => a * 100003 + b; for (const i of C) { const k = key(Math.floor(P.cx[i] / Q), Math.floor(P.cy[i] / Q)); G.set(k, (G.get(k) || []).concat(i)); }
   const crowd = i => { const a = Math.floor(P.cx[i] / Q), b = Math.floor(P.cy[i] / Q); let k = 0; for (let x = a - 3; x <= a + 3; x++) { for (let y = b - 2; y <= b + 2; y++) { for (const j of G.get(key(x, y)) || []) { const d = Math.hypot((P.cx[j] - P.cx[i]) / 130, (P.cy[j] - P.cy[i]) / 75); if (d < 1) { k += 1 - d; } } } } return k; };
-  let best = C[0], top = -1; for (const i of C) { const a = P.area[i], v = (crowd(i) + .2) * (a < 40 ? .7 : a > 260 ? .75 : 1); if (v > top) { top = v; best = i; } } return best;
+  let best = C[0], top = -1; for (const i of C) { const a = P.area[i], v = (crowd(i) + .2) * (a < 40 ? .7 : a > 900 ? .08 : a > 260 ? .75 : 1); if (v > top) { top = v; best = i; } } return best;
 }
 async function make(id, name) {
   await Promise.all([400, 700].map(w => document.fonts.load(`${w} 40px Overpass`))); const P = await NightPlan.load(id), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), i = heart(P);
