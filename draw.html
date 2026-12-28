@@ -20,7 +20,7 @@ function heart(P) {   // the lit house: an ordinary one where the houses are clo
 }
 function nearer(P, i, z) {   // very small places: the camera comes near until the group of houses round the lit one (gaps under 20 m, and only what is seen between the sign and the question) fills a third of the width. The others are not touched
   const seen = new Uint8Array(P.n), Q = [i], b = [P.x0[i], P.y0[i], P.x1[i], P.y1[i]]; seen[i] = 1;
-  while (Q.length) { const a = Q.pop(); for (let j = 0; j < P.n; j++) { if (!seen[j] && Math.abs(P.cy[j] - P.cy[i]) * z < 150 && Math.abs(P.cx[j] - P.cx[i]) * z < W / 2 && P.x0[j] < P.x1[a] + 20 && P.x1[j] > P.x0[a] - 20 && P.y0[j] < P.y1[a] + 20 && P.y1[j] > P.y0[a] - 20) { seen[j] = 1; Q.push(j); b[0] = Math.min(b[0], P.x0[j]); b[1] = Math.min(b[1], P.y0[j]); b[2] = Math.max(b[2], P.x1[j]); b[3] = Math.max(b[3], P.y1[j]); } } if ((b[2] - b[0]) * z >= W / 3) { return z; } }
+  while (Q.length) { const a = Q.pop(); for (let j = 0; j < P.n; j++) { if (!seen[j] && Math.abs(P.cy[j] - P.cy[i]) * z < 150 && Math.abs(P.cx[j] - P.cx[i]) * z < W / 2 && P.x0[j] < P.x1[a] + 20 && P.x1[j] > P.x0[a] - 20 && P.y0[j] < P.y1[a] + 20 && P.y1[j] > P.y0[a] - 20) { seen[j] = 1; Q.push(j); if (window.WHY) { WHY.push([j, P.x0[j], P.y0[j], P.x1[j], P.y1[j]].map(Math.round).join(' ')); } b[0] = Math.min(b[0], P.x0[j]); b[1] = Math.min(b[1], P.y0[j]); b[2] = Math.max(b[2], P.x1[j]); b[3] = Math.max(b[3], P.y1[j]); } } if ((b[2] - b[0]) * z >= W / 3) { return z; } }
   return Math.max(z, Math.min(W * .37 / (b[2] - b[0]), 330 / (b[3] - b[1]), 260 / (P.x1[i] - P.x0[i]), 5.5));
 }
 async function make(id, name) {
@@ -31,6 +31,6 @@ async function make(id, name) {
   for (const [y, k, t] of [[0, bottom + 90, 1], [H - 210, 210, 0]]) { const s = g.createLinearGradient(0, y, 0, y + k); s.addColorStop(t ? 0 : 1, 'rgba(6,7,8,.92)'); s.addColorStop(.5, 'rgba(6,7,8,.5)'); s.addColorStop(t ? 1 : 0, 'rgba(6,7,8,0)'); g.fillStyle = s; g.fillRect(0, y, W, k); }
   plate(g, name); g.textAlign = 'center'; g.fillStyle = '#fff2d9'; g.font = `700 60px ${F}`; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = 'rgba(6,7,8,.8)'; g.strokeText('¿Enciendes la tuya?', W / 2, H - 42); g.fillText('¿Enciendes la tuya?', W / 2, H - 42);
   g.textAlign = 'right'; g.font = `400 17px ${F}`; g.fillStyle = '#8b96a1'; g.fillText('© Catastro', W - 24, H - 20);
-  let q = .84, u; do { u = c.toDataURL('image/jpeg', q); q -= .08; } while (u.length * .75 > 97000 && q > .3); return { jpg: u.slice(23), n: P.n, house: i, near: z > z0 ? `${z0} -> ${z.toFixed(1)}` : '' };
+  let q = .84, u; do { u = c.toDataURL('image/jpeg', q); q -= .08; } while (u.length * .75 > 97000 && q > .3); return { jpg: u.slice(23), n: P.n, house: i, why: window.WHY && [i, P.x0[i], P.y0[i], P.x1[i], P.y1[i]].map(Math.round).join(' ') + ' | ' + WHY.join(' , '), near: z > z0 ? `${z0} -> ${z.toFixed(1)}` : '' };
 }
 </script>
