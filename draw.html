@@ -5,7 +5,7 @@
 const W = 1200, H = 630, F = 'Overpass, Arial, sans-serif', SAFE = 590; NightPlan.base = '/pueblos/pack/';
 function plate(g, name) {   // the sign at the entrance of the village
   let size = 84, lines = [name]; const max = SAFE - 80, wide = s => { g.font = `700 ${size}px ${F}`; return g.measureText(s).width; };
-  if (name.includes('/')) { lines = name.split('/').map(x => x.trim()); }   // two names: one under the other, as on the real signs
+  if (name.includes('/') && wide(name) > max) { lines = name.split('/').map((x, i, a) => x.trim() + (i < a.length - 1 ? '/' : '')); }   // two names, one under the other, with the bar of the official name: without it they read as one
   else if (wide(name) > max * 1.15 && /[ -]/.test(name)) { const cut = [...name.matchAll(/ |-(?=.)/g)].map(m => m.index + (m[0] === '-' ? 1 : 0)); let best = null; for (const i of cut) { const a = name.slice(0, i).trim(), b = name.slice(i).trim(), m = Math.max(wide(a), wide(b)); if (!best || m < best[0]) { best = [m, a, b]; } } lines = best.slice(1); }
   while (Math.max(...lines.map(wide)) > max) { size -= 1; }
   const w = Math.max(...lines.map(wide)) + 76, h = lines.length * size * 1.02 + 44, x = (W - w) / 2, y = 34;
@@ -18,14 +18,19 @@ function heart(P) {   // the lit house: an ordinary one where the houses are clo
   const crowd = i => { const a = Math.floor(P.cx[i] / Q), b = Math.floor(P.cy[i] / Q); let k = 0; for (let x = a - 3; x <= a + 3; x++) { for (let y = b - 2; y <= b + 2; y++) { for (const j of G.get(key(x, y)) || []) { const d = Math.hypot((P.cx[j] - P.cx[i]) / 130, (P.cy[j] - P.cy[i]) / 75); if (d < 1) { k += 1 - d; } } } } return k; };
   let best = C[0], top = -1; for (const i of C) { const a = P.area[i], v = (crowd(i) + .2) * (a < 40 ? .7 : a > 900 ? .08 : a > 260 ? .75 : 1); if (v > top) { top = v; best = i; } } return best;
 }
+function nearer(P, i, z) {   // very small places: the camera comes near until the houses round the lit one fill a third of the width. The others are not touched
+  const X = [], Y = []; for (let j = 0; j < P.n; j++) { if (Math.abs(P.cx[j] - P.cx[i]) * z < W / 2 && Math.abs(P.cy[j] - P.cy[i]) * z < H / 2.6) { X.push(P.x0[j], P.x1[j]); Y.push(P.y0[j], P.y1[j]); } }
+  const span = a => { a.sort((m, n) => m - n); const k = a.length > 24 ? Math.floor(a.length * .06) : 0; return Math.max(8, a[a.length - 1 - k] - a[k]); }, w = span(X), h = span(Y); if (w * z >= W / 3) { return z; }
+  return Math.max(z, Math.min(W * .37 / w, 300 / h, 8));
+}
 async function make(id, name) {
   await Promise.all([400, 700].map(w => document.fonts.load(`${w} 40px Overpass`))); const P = await NightPlan.load(id), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), i = heart(P);
-  const h = document.createElement('canvas').getContext('2d'), bottom = plate(h, name), Y = (bottom + H - 92) / 2 + 6, seen = z => { let k = 0; for (let j = 0; j < P.n; j++) { if (Math.abs(P.cx[j] - P.cx[i]) * z < W / 2 && Math.abs(P.cy[j] - P.cy[i]) * z < H / 2.6) { k++; } } return k; }, z = i < 0 ? 1 : [3.1, 2.4, 1.8, 1.35].find(q => seen(q) >= 25) || 1.35, lit = new Uint8Array(P.n); if (i >= 0) { lit[i] = 1; }
+  const h = document.createElement('canvas').getContext('2d'), bottom = plate(h, name), Y = (bottom + H - 92) / 2 + 6, seen = z => { let k = 0; for (let j = 0; j < P.n; j++) { if (Math.abs(P.cx[j] - P.cx[i]) * z < W / 2 && Math.abs(P.cy[j] - P.cy[i]) * z < H / 2.6) { k++; } } return k; }, z0 = i < 0 ? 1 : [3.1, 2.4, 1.8, 1.35].find(q => seen(q) >= 25) || 1.35, z = i < 0 ? 1 : nearer(P, i, z0), lit = new Uint8Array(P.n); if (i >= 0) { lit[i] = 1; }
   const at = i >= 0 ? { x: P.cx[i], y: P.cy[i] + P.H[i] * .26 + (Y - H / 2) / z, z } : P.fit(W, H, { t: bottom, b: 100, l: 40, r: 40 });
   P.pow = new Float32Array(P.n); P.draw(c, { lit, mine: i >= 0 ? [i] : [], at, dpr: 2, labels: false });
   for (const [y, k, t] of [[0, bottom + 90, 1], [H - 210, 210, 0]]) { const s = g.createLinearGradient(0, y, 0, y + k); s.addColorStop(t ? 0 : 1, 'rgba(6,7,8,.92)'); s.addColorStop(.5, 'rgba(6,7,8,.5)'); s.addColorStop(t ? 1 : 0, 'rgba(6,7,8,0)'); g.fillStyle = s; g.fillRect(0, y, W, k); }
   plate(g, name); g.textAlign = 'center'; g.fillStyle = '#fff2d9'; g.font = `700 60px ${F}`; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = 'rgba(6,7,8,.8)'; g.strokeText('¿Enciendes la tuya?', W / 2, H - 42); g.fillText('¿Enciendes la tuya?', W / 2, H - 42);
   g.textAlign = 'right'; g.font = `400 17px ${F}`; g.fillStyle = '#8b96a1'; g.fillText('© Catastro', W - 24, H - 20);
-  let q = .84, u; do { u = c.toDataURL('image/jpeg', q); q -= .08; } while (u.length * .75 > 97000 && q > .3); return { jpg: u.slice(23), n: P.n, house: i };
+  let q = .84, u; do { u = c.toDataURL('image/jpeg', q); q -= .08; } while (u.length * .75 > 97000 && q > .3); return { jpg: u.slice(23), n: P.n, house: i, near: z > z0 ? `${z0} -> ${z.toFixed(1)}` : '' };
 }
 </script>
